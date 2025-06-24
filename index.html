@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pesquisa Senado PE - Simplex</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Light background as per initial design */
+            color: #334155; /* Dark text for contrast on light background */
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .container {
+            max-width: 1000px; /* Slightly wider for better content display */
+        }
+        .section-card {
+            background-color: white; /* White background for cards */
+            border-radius: 1rem; /* rounded-xl */
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1), 0 4px 6px rgba(0, 0, 0, 0.05); /* Softer shadow */
+            border: 1px solid #e2e8f0; /* Light border */
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        /* Hero section background using orange primary */
+        .hero-section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: white;
+            position: relative;
+            background: linear-gradient(135deg, #f83d03 0%, #FF6633 100%); 
+            overflow: hidden; 
+        }
+
+        .hero-title {
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 900;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #fff, #f0f0f0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 50px rgba(255,255,255,0.3);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 50px rgba(255,255,255,0.3); }
+            to { text-shadow: 0 0 80px rgba(255,255,255,0.5); }
+        }
+
+        .hero-subtitle {
+            font-size: clamp(1.2rem, 3vw, 2rem);
+            margin-bottom: 30px;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .hero-stats {
+            display: flex;
+            justify-content: center;
+            gap: clamp(20px, 4vw, 40px);
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+
+        .hero-stat {
+            text-align: center;
+            backdrop-filter: blur(15px);
+            background: rgba(255,255,255,0.15);
+            padding: 20px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.3);
+            min-width: 150px;
+            flex: 1;
+            max-width: 250px;
+        }
+
+        .hero-stat-number {
+            font-size: 2.8rem;
+            font-weight: 900;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .hero-stat-label {
+            font-size: 1rem;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+        .scroll-indicator {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateX(-50%) translateY(0); }
+            40% { transform: translateX(-50%) translateY(-10px); }
+            60% { transform: translateX(-50%) translateY(-5px); }
+        }
+
+        /* Main content styling */
+        .main-content {
+            background-color: #f8fafc; /* Light background for main content */
+            position: relative;
+            z-index: 10;
+            padding-bottom: 80px;
+        }
+        .section-title {
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            font-weight: 800;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #f83d03, #024796); /* Orange to blue gradient for titles */
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .section-subtitle {
+            font-size: 1.2rem;
+            color: #64748b; /* Slate-500 */
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Accordion headers using orange primary */
+        .accordion-header {
+            background-color: #f83d03; /* Orange primary for headers */
+            color: white;
+            padding: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            font-size: 1.5rem;
+            border-bottom: 1px solid #e2e8f0; /* Light border for contrast */
+            transition: background-color 0.3s ease;
+        }
+        .accordion-header:hover {
+            background-color: #024796; /* Dark blue on hover */
+        }
+        .accordion-icon {
+            transition: transform 0.3s ease;
+        }
+        .accordion-item.expanded .accordion-icon {
+            transform: rotate(180deg);
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+            padding: 0 1.5rem; /* Padding horizontal only initially */
+            background-color: white; /* White background for content */
+            color: #475569; /* Slate-600 for content text */
+        }
+        .accordion-item.expanded .accordion-content {
+            max-height: 2000px; /* Increased significantly for all content */
+            padding: 1.5rem; /* Full padding when expanded */
+        }
+        .chart-container {
+            position: relative;
+            height: 350px; /* Fixed height for charts */
+            width: 100%;
+            margin-bottom: 1.5rem;
+        }
+        /* Changed datalabels color to white for better contrast on colored bars */
+        .chart-bar-label {
+            color: white; /* Changed from COLORS.DARK_TEXT */
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.7); /* Added shadow for better contrast on some colors */
+        }
+        .percentage-list span {
+            display: block;
+            margin-bottom: 0.25rem;
+            color: #475569; /* Darker text for list items */
+        }
+        .highlight-text-orange {
+            color: #f83d03;
+        }
+        .highlight-text-blue {
+            color: #024796;
+        }
+        /* Methodology box background */
+        .methodology-box-custom {
+            background-color: #024796; /* Dark blue for methodology box */
+            color: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .methodology-box-custom h3 {
+            color: white; /* Title in white */
+        }
+
+        /* Candidate profile cards - REMOVED from HTML, keeping CSS for completeness/future */
+        .candidate-profile-grid {
+            display: none; /* Hide if not used */
+        }
+        .candidate-profile-card,
+        .candidate-profile-header,
+        .candidate-profile-image,
+        .candidate-profile-info,
+        .candidate-profile-details {
+            display: none; /* Hide if not used */
+        }
+        
+        /* No-show cards */
+        .no-show-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding-top: 1rem;
+            text-align: center;
+        }
+        .no-show-card {
+            background-color: #f0f4f8; /* Lighter background */
+            border-radius: 0.75rem;
+            padding: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid #cbd5e1;
+            color: #475569;
+            display: flex; /* Use flexbox for alignment */
+            flex-direction: column; /* Stack content vertically */
+            align-items: center; /* Center horizontally */
+            justify-content: flex-start; /* Align to top */
+        }
+        .no-show-card .no-show-image { /* Style for new images */
+            width: 60px; /* Adjusted size for smaller cards */
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 0.5rem;
+            border: 2px solid; /* Will be set by data-color attribute or default */
+            flex-shrink: 0;
+        }
+        .no-show-card h4 {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            color: #1e293b;
+        }
+        .no-show-card p {
+            font-size: 0.85rem;
+            color: #475569;
+            flex-grow: 1; /* Allow text to take available space */
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 640px) {
+            .accordion-header {
+                font-size: 1.25rem;
+                padding: 1rem;
+            }
+            .accordion-item.expanded .accordion-content {
+                padding: 1rem;
+            }
+            .chart-container {
+                height: 250px; /* Smaller height on mobile */
+            }
+            .percentage-list {
+                grid-template-columns: 1fr;
+            }
+            .candidate-profile-grid {
+                grid-template-columns: 1fr; /* Stack vertically on small screens */
+            }
+            .candidate-profile-card {
+                /* already flex-direction: column; */
+                text-align: center;
+            }
+            .candidate-profile-image {
+                margin-right: 0;
+                margin-bottom: 0.75rem;
+            }
+            .candidate-profile-details {
+                text-align: center; /* Center text on mobile if card is column-flexed */
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-8">
+        
+        <header class="text-center mb-10 mt-4">
+            <h1 class="text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-blue-700">Corrida ao Senado em Pernambuco 2026</h1>
+            <p class="text-lg text-gray-600 mt-2">Instituto Simplex | Entrevistas: 600 | Margem de erro: 4%</p>
+            <p class="text-sm text-gray-500">Dados coletados em 08 de junho de 2025.</p>
+        </header>
+
+        <main class="space-y-8">
+
+            <!-- Intro Section -->
+            <div class="accordion-item section-card" id="intro">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>Panorama Inicial da Disputa</span>
+                    <svg class="w-6 h-6 accordion-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </div>
+                <div class="accordion-content">
+                    <p class="text-lg leading-relaxed text-gray-700 mb-4">
+                        Cerca de um ano antes do período eleitoral oficial, a nova edição da pesquisa Simplex para o Senado em Pernambuco revela um cenário com <strong class="highlight-text-orange">alta indefinição</strong>.
+                    </p>
+                    <div class="chart-container">
+                        <canvas id="overallIndefinitionChart"></canvas>
+                    </div>
+                    <p class="text-sm text-gray-600 mt-4">
+                        A maioria dos entrevistados afirmou que <strong class="highlight-text-orange">não sabe ou não quis responder (28%)</strong>, e o índice de <strong class="highlight-text-blue">brancos e nulos (17,7%)</strong> também supera os números individuais dos candidatos. Apesar disso, a disputa entre os principais nomes é acirrada.
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Cenário: Votos Totais -->
+            <div class="accordion-item section-card" id="votos-totais">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>Intenções de Voto: Votos Totais</span>
+                    <svg class="w-6 h-6 accordion-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </div>
+                <div class="accordion-content">
+                    <p class="text-gray-600 mb-6">A pesquisa mostra que a maioria dos políticos está tecnicamente empatada nos votos totais (incluindo brancos/nulos e não soube/não respondeu), considerando a margem de erro de 4 pontos percentuais.</p>
+                    <div class="chart-container">
+                        <canvas id="totalVotesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Cenário: Votos Válidos -->
+            <div class="accordion-item section-card" id="votos-validos">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>Intenções de Voto: Votos Válidos</span>
+                    <svg class="w-6 h-6 accordion-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </div>
+                <div class="accordion-content">
+                    <p class="text-gray-600 mb-6">Ao ignorar brancos, nulos e não respondentes, o cenário dos votos válidos se desenha com maior clareza entre os candidatos.</p>
+                    <div class="chart-container">
+                        <canvas id="validVotesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Análise dos Candidatos (Interactive Profiles) - REMOVIDA -->
+            <!-- <div class="accordion-item section-card" id="analise-candidatos">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>Perfis e Análise dos Principais Nomes</span>
+                    <svg class="w-6 h-6 accordion-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </div>
+                <div class="accordion-content">
+                    <p class="text-gray-600 mb-6">Clique em cada candidato para ver seus detalhes e desempenho na pesquisa.</p>
+                    <div class="candidate-profile-grid">
+                    </div>
+                </div>
+            </div> -->
+
+            <!-- Simbologias da Pesquisa -->
+            <div class="accordion-item section-card" id="simbologias">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>Simbologias e Ausências</span> <!-- Título atualizado -->
+                    <svg class="w-6 h-6 accordion-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </div>
+                <div class="accordion-content">
+                    <p class="text-gray-600 mb-4">O levantamento da Simplex, por sua natureza, não incluiu todos os nomes cogitados ou já lançados. Entenda as ausências e o contexto político.</p>
+                    <div class="no-show-grid">
+                        <div class="no-show-card">
+                            <img src="https://jamildo.com/media/uploads/2025/06/jo-cavalcanti.jpg" alt="Imagem Jô Cavalcanti" class="no-show-image" style="border-color: #024796;">
+                            <h4>Jô Cavalcanti (PSOL)</h4>
+                            <p class="text-sm">Já se lançou como candidata do partido ao Senado, mas não foi incluída na pesquisa estimulada.</p>
+                        </div>
+                        <div class="no-show-card">
+                            <img src="https://jamildo.com/media/uploads/2024/08/senador-fernando-dueire.jpg" alt="Imagem Fernando Dueire" class="no-show-image" style="border-color: #f83d03;">
+                            <h4>Fernando Dueire (MDB)</h4>
+                            <p class="text-sm">Atual senador, também não foi adicionado no questionário. A disputa interna no MDB dificulta seu lançamento.</p>
+                        </div>
+                    </div>
+                    <p class="mt-6 text-gray-700 leading-relaxed">
+                        A ausência de Dueire se deve, em parte, à recente vitória de Raul Henry contra Jarbas Filho na eleição pela presidência do MDB. Raul defende que o MDB apoie o prefeito João Campos (PSB), enquanto Dueire e Jarbas Filho estão alinhados com a governadora Raquel Lyra (PSD), o que complica o cenário para o senador.
+                    </p>
+                    <p class="mt-4 text-gray-700 leading-relaxed">
+                        Pesquisas neste ano pré-eleitoral são cruciais, pois seus resultados podem impactar diretamente as escolhas partidárias e a definição dos nomes que serão oficialmente lançados ao pleito. Dos seis nomes citados na pesquisa, quatro podem compor a chapa de dois nomes ao Senado de uma eventual coligação de João Campos: <strong class="highlight-text-blue">Humberto Costa</strong>, <strong class="highlight-text-orange">Miguel Coelho</strong>, <strong class="highlight-text-blue">Silvio Costa Filho</strong> e <strong class="highlight-text-orange">Marília Arraes</strong>.
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Sobre a Pesquisa -->
+            <div class="methodology-box-custom">
+                <h3>Sobre a Pesquisa Simplex</h3>
+                <p><strong>Instituto:</strong> Simplex</p>
+                <p><strong>Período:</strong> 08 de junho de 2025</p>
+                <p><strong>Amostra:</strong> 600 eleitores de 111 municípios pernambucanos</p>
+                <p><strong>Metodologia:</strong> Entrevistas por telefone</p>
+                <p><strong>Margem de Erro:</strong> 4 pontos percentuais</p>
+                <p><strong>Índice de Confiança:</strong> 95%</p>
+            </div>
+            
+        </main>
+        
+        <footer class="text-center mt-12 py-4 border-t border-gray-200">
+            <p class="text-gray-500 text-sm">&copy; 2025 Análises e Pesquisas. Todos os direitos reservados.</p>
+        </footer>
+
+    </div>
+
+    <script>
+        // Color Palette Definitions (Orange Primary for this infographic)
+        const COLORS = {
+            PRIMARY_ACCENT: '#f83d03', // Orange
+            SECONDARY_ACCENT: '#024796', // Dark Blue
+
+            LIGHT_ORANGE: '#FF9966', 
+            ACCENT_ORANGE: '#FF6633', 
+            LIGHT_BLUE: '#5B9BD5', 
+            ACCENT_BLUE: '#98BEDB', 
+
+            WHITE: '#FFFFFF',
+            LIGHT_GRAY_BG: '#f8fafc', /* Used for accordion content bg in Simplex */
+            LIGHT_GRAY: '#D3D3D3',
+            MEDIUM_GRAY: '#BBBBBB',
+            DARK_GRAY: '#AAAAAA',
+            DARK_TEXT: '#334155', /* Used for chart labels on light background */
+            SLATE_GRAY: '#475569' /* General text color on light backgrounds */
+        };
+
+        // Data for Candidates (still needed for analysis text, even if profile cards are removed)
+        const candidatesSimplex = [
+            { name: 'Marília Arraes', party: 'Solidariedade', total: 13.3, valid: 24.5, cor: COLORS.PRIMARY_ACCENT, img: `https://placehold.co/80x80/${COLORS.PRIMARY_ACCENT.substring(1)}/${COLORS.WHITE.substring(1)}?text=MA`, bio: 'Advogada e política pernambucana, Marília Arraes nasceu em 1984 e é neta do ex-governador Miguel Arraes. Foi vereadora do Recife, deputada federal por Pernambuco (2019-2023) e candidata ao governo do estado em 2022. Atualmente, é filiada ao Solidariedade.' },
+            { name: 'Eduardo da Fonte', party: 'PP', total: 12.0, valid: 22.1, cor: COLORS.SECONDARY_ACCENT, img: `https://placehold.co/80x80/${COLORS.SECONDARY_ACCENT.substring(1)}/${COLORS.WHITE.substring(1)}?text=EF`, bio: 'Empresário e político pernambucano, Eduardo da Fonte nasceu em 1972 e é deputado federal pelo Progressistas (PP) desde 2007. Foi vice-presidente da Câmara dos Deputados e presidente da Comissão de Minas e Energia.' },
+            { name: 'Gilson Machado', party: 'PL', total: 9.3, valid: 17.1, cor: COLORS.PRIMARY_ACCENT, img: `https://placehold.co/80x80/${COLORS.PRIMARY_ACCENT.substring(1)}/${COLORS.WHITE.substring(1)}?text=GM`, bio: 'Veterinário, produtor rural e músico, Gilson Machado Neto foi presidente da Embratur e ministro do Turismo no governo de Jair Bolsonaro. Também tentou carreira política, concorrendo ao Senado por Pernambuco em 2022.' },
+            { name: 'Humberto Costa', party: 'PT', total: 8.1, valid: 14.9, cor: COLORS.SECONDARY_ACCENT, img: `https://placehold.co/80x80/${COLORS.SECONDARY_ACCENT.substring(1)}/${COLORS.WHITE.substring(1)}?text=HC`, bio: 'Médico e jornalista, Humberto Costa nasceu em 1957 e é senador por Pernambuco desde 2011. Foi ministro da Saúde no governo Lula (2003-2005), deputado federal e estadual, além de secretário das Cidades de Pernambuco.' },
+            { name: 'Miguel Coelho', party: 'União Brasil', total: 6.8, valid: 12.5, cor: COLORS.PRIMARY_ACCENT, img: `https://placehold.co/80x80/${COLORS.PRIMARY_ACCENT.substring(1)}/${COLORS.WHITE.substring(1)}?text=MC`, bio: 'Advogado e político pernambucano, Miguel Coelho nasceu em 1990 e foi prefeito de Petrolina (2017-2022). Antes, foi deputado estadual e, em 2022, candidou-se ao governo de Pernambuco. É filho do senador Fernando Bezerra Coelho.' },
+            { name: 'Silvio Costa Filho', party: 'Republicanos', total: 4.8, valid: 8.9, cor: COLORS.SECONDARY_ACCENT, img: `https://placehold.co/80x80/${COLORS.SECONDARY_ACCENT.substring(1)}/${COLORS.WHITE.substring(1)}?text=SF`, bio: 'Pedagogo e político pernambucano, Silvio Costa Filho nasceu em 1982 e é deputado federal pelo Republicanos. Foi vereador do Recife, deputado estadual e secretário de Turismo de Pernambuco. Desde 2023, é ministro dos Portos e Aeroportos.' }
+        ];
+
+        // Overall Indefinition Data
+        const overallIndefinitionData = {
+            labels: ['Não sabe/Não respondeu', 'Branco/Nulo', 'Votos para Candidatos'],
+            values: [28.0, 17.7, (100 - 28.0 - 17.7).toFixed(1)] // Calculated
+        };
+        
+        // Data for Total Votes Chart (only candidates)
+        const totalVotesChartData = {
+            labels: candidatesSimplex.map(c => `${c.name} (${c.party})`),
+            values: candidatesSimplex.map(c => c.total)
+        };
+
+        // Data for Valid Votes Chart
+        const validVotesChartData = {
+            labels: candidatesSimplex.map(c => `${c.name} (${c.party})`),
+            values: candidatesSimplex.map(c => c.valid)
+        };
+
+        // Function to toggle accordion items
+        function toggleAccordion(header) {
+            const item = header.closest('.accordion-item');
+            if (!item) return; // Safety check
+
+            const content = item.querySelector('.accordion-content');
+            const isExpanded = item.classList.contains('expanded');
+
+            // Temporarily remove transition for instant height calculation
+            content.style.transition = 'none';
+
+            if (!isExpanded) {
+                // Expand: set max-height to auto, measure scrollHeight, then apply and transition
+                content.style.maxHeight = 'auto'; // Temporarily set to auto
+                const scrollHeight = content.scrollHeight; // Get the computed height
+                content.style.maxHeight = '0px'; // Reset to 0 for the transition effect
+                
+                // Force a reflow to ensure the browser registers the 0px height before applying scrollHeight
+                void content.offsetWidth; 
+
+                content.style.maxHeight = scrollHeight + "px"; // Apply the actual height
+                item.classList.add('expanded');
+
+                // Re-enable transition after setting the height
+                content.style.transition = 'max-height 0.5s ease-in-out';
+
+                // Initialize chart after expansion (with a slight delay)
+                setTimeout(() => {
+                    initializeChart(item.id);
+                }, 300); // Increased delay to 300ms
+                
+            } else {
+                // Collapse: set to current scrollHeight, then transition to 0
+                content.style.maxHeight = content.scrollHeight + "px"; // Set to current height before collapsing
+                void content.offsetWidth; // Force reflow
+                content.style.maxHeight = '0px'; // Collapse to 0
+                item.classList.remove('expanded');
+
+                // Re-enable transition (if it was temporarily removed)
+                content.style.transition = 'max-height 0.5s ease-in-out';
+
+                // Destroy chart immediately on collapse
+                const chartCanvas = item.querySelector('canvas');
+                if (chartCanvas && chartInstances[chartCanvas.id]) {
+                    chartInstances[chartCanvas.id].destroy();
+                    delete chartInstances[chartCanvas.id];
+                }
+            }
+        }
+
+        // Chart.js instances holder
+        const chartInstances = {};
+
+        // Function to create a horizontal bar chart
+        function createBarChart(ctx, labels, data, titleText, isTotalVotes = false) {
+            if (chartInstances[ctx.canvas.id]) {
+                chartInstances[ctx.canvas.id].destroy(); 
+            }
+
+            // Assign colors based on candidate's assigned color
+            const backgroundColors = labels.map((label) => {
+                const candidateName = label.split(' (')[0];
+                const candidate = candidatesSimplex.find(c => c.name === candidateName);
+                if (candidate) {
+                    return candidate.cor; 
+                }
+                // Fallback for non-candidate labels (like "Branco/nulo" if included here, though they aren't in these specific charts)
+                return COLORS.MEDIUM_GRAY; 
+            });
+
+            chartInstances[ctx.canvas.id] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: backgroundColors,
+                        borderColor: backgroundColors, 
+                        borderWidth: 1,
+                        borderRadius: 8,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', 
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: (isTotalVotes ? 30 : 25), /* Adjust max for total/valid votes */
+                            grid: {
+                                color: '#e2e8f0' 
+                            },
+                            ticks: {
+                                color: COLORS.DARK_TEXT 
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: '#e2e8f0' 
+                            },
+                            ticks: {
+                                color: COLORS.DARK_TEXT, 
+                                font: {
+                                    size: 12, 
+                                    family: 'Inter'
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: titleText,
+                            color: COLORS.DARK_TEXT, 
+                            font: {
+                                size: 18,
+                                weight: 'bold',
+                                family: 'Inter'
+                            }
+                        },
+                        legend: {
+                            display: false 
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'end',
+                            color: COLORS.WHITE, /* Changed to WHITE for better contrast on colored bars */
+                            font: {
+                                weight: 'bold',
+                                size: 14,
+                                family: 'Inter'
+                            },
+                            formatter: (value) => `${value}%`,
+                            textShadowColor: 'rgba(0,0,0,0.7)', /* Added for readability */
+                            textShadowBlur: 5,
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+                            bodyColor: 'white',
+                            borderColor: COLORS.PRIMARY_ACCENT,
+                            borderWidth: 1,
+                            titleColor: COLORS.PRIMARY_ACCENT,
+                            titleFont: { weight: 'bold' },
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (context.raw !== null) {
+                                        label = `${label}: ${context.raw}%`;
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                },
+                plugins: [ChartDataLabels] 
+            });
+        }
+
+        // Function to create a Doughnut Chart
+        function createDoughnutChart(ctx, labels, data, titleText) {
+            if (chartInstances[ctx.canvas.id]) {
+                chartInstances[ctx.canvas.id].destroy();
+            }
+
+            const backgroundColors = [
+                COLORS.DARK_GRAY,      // Não sabe/Não respondeu
+                COLORS.MEDIUM_GRAY,    // Branco/Nulo
+                COLORS.PRIMARY_ACCENT  // Votos para Candidatos (combined total)
+            ];
+
+            chartInstances[ctx.canvas.id] = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: backgroundColors,
+                        borderColor: COLORS.WHITE,
+                        borderWidth: 2,
+                        hoverOffset: 20
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: titleText,
+                            color: COLORS.DARK_TEXT,
+                            font: {
+                                size: 18,
+                                weight: 'bold',
+                                family: 'Inter'
+                            }
+                        },
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true,
+                                font: { size: 14, family: 'Inter' },
+                                color: COLORS.SLATE_GRAY,
+                                generateLabels: function(chart) {
+                                    const data = chart.data;
+                                    if (data.labels.length && data.datasets.length) {
+                                        return data.labels.map(function(label, i) {
+                                            const value = data.datasets[0].data[i];
+                                            const backgroundColor = data.datasets[0].backgroundColor[i]; // Direct access
+                                            return {
+                                                text: `${label}: ${value}%`,
+                                                fillStyle: backgroundColor,
+                                                strokeStyle: backgroundColor,
+                                                lineWidth: 2,
+                                                hidden: !chart.isDatasetVisible(0) || chart.getDatasetMeta(0).data[i].hidden,
+                                                index: i
+                                            };
+                                        });
+                                    }
+                                    return [];
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+                            bodyColor: 'white',
+                            borderColor: COLORS.PRIMARY_ACCENT,
+                            borderWidth: 1,
+                            titleColor: COLORS.PRIMARY_ACCENT,
+                            titleFont: { weight: 'bold' },
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (context.parsed !== null) {
+                                        label = `${label}: ${context.parsed}%`;
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+
+        // Function to initialize specific charts based on accordion ID
+        function initializeChart(sectionId) {
+            if (sectionId === 'intro') { // Overall Indefinition Chart lives in the intro section
+                const ctx = document.getElementById('overallIndefinitionChart').getContext('2d');
+                createDoughnutChart(
+                    ctx,
+                    overallIndefinitionData.labels,
+                    overallIndefinitionData.values,
+                    'Distribuição Geral dos Votos'
+                );
+            }
+            if (sectionId === 'votos-totais') {
+                const ctx1 = document.getElementById('totalVotesChart').getContext('2d');
+                createBarChart(
+                    ctx1,
+                    totalVotesChartData.labels,
+                    totalVotesChartData.values,
+                    'Intenções de Voto: Candidatos (Votos Totais)',
+                    true // isTotalVotes = true
+                );
+            } else if (sectionId === 'votos-validos') {
+                const ctx2 = document.getElementById('validVotesChart').getContext('2d');
+                createBarChart(
+                    ctx2,
+                    validVotesChartData.labels,
+                    validVotesChartData.values,
+                    'Intenções de Voto: Candidatos (Votos Válidos)'
+                );
+            }
+            /* REMOVIDO: else if (sectionId === 'analise-candidatos') {
+                // Conteúdo dos candidatos foi removido para esta versão
+            } */
+        }
+
+        // Initialize accordion and charts on DOMContentLoaded
+        document.addEventListener('DOMContentLoaded', () => {
+            // No charts are initialized immediately. They will be initialized when their accordion is opened.
+            // However, the first accordion (intro) might contain an initial chart.
+            // So, for the overallIndefinitionChart, we will create its context to ensure it can be drawn.
+            const overallIndefinitionChartCanvas = document.getElementById('overallIndefinitionChart');
+            if (overallIndefinitionChartCanvas) {
+                const ctx = overallIndefinitionChartCanvas.getContext('2d'); // Get context early
+            }
+        });
+
+        // Add event listener for window resize to re-render charts
+        window.addEventListener('resize', () => {
+            document.querySelectorAll('.accordion-item.expanded').forEach(item => {
+                const chartCanvas = item.querySelector('canvas');
+                if (chartCanvas) { // Check if canvas exists in the expanded item
+                    // Destroy previous instance
+                    if (chartInstances[chartCanvas.id]) {
+                        chartInstances[chartCanvas.id].destroy();
+                        delete chartInstances[chartCanvas.id];
+                    }
+                    // Re-initialize the chart when resized if its section is open
+                    initializeChart(item.id);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
